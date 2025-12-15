@@ -9,50 +9,70 @@ app.use(express.json());
 
 const dataFilePath = path.resolve("data.json");
 
-// ---- Helper functions ----
 function readData() {
   if (!fs.existsSync(dataFilePath)) {
-    fs.writeFileSync(dataFilePath, JSON.stringify([]));
+    fs.writeFileSync(dataFilePath, JSON.stringify({ users: [] }, null, 2));
   }
-  const raw = fs.readFileSync(dataFilePath, "utf-8");
-  return JSON.parse(raw);
+  return JSON.parse(fs.readFileSync(dataFilePath, "utf-8"));
 }
 
 function writeData(data) {
   fs.writeFileSync(dataFilePath, JSON.stringify(data, null, 2));
 }
 
-// ---- Routes ----
+function createUser(name, email) {
+  if (!name || !email) {
+    return null;
+  }
+
+  const data = readData();
+
+  const newUser = {
+    id: Date.now().toString(),
+    name,
+    email,
+  };
+
+  data.users.push(newUser);
+  writeData(data);
+
+  return newUser;
+}
+
+function getUserById(id) {
+  const data = readData();
+  return data.users.find((user) => user.id === id);
+}
+
 app.get("/health", (req, res) => {
   res.status(200).json({ ok: true });
 });
 
-app.get("/", (req, res) => {
-  res.send("Backend starter running. Edit src/server.js to begin!");
-});
+app.post("/users", (req, res) => {
+  const { name, email } = req.body;
 
-// ---- CREATE new item/user/task ----
-app.post("/create", (req, res) => {
-  const body = req.body;
-
-  // Validate request body
-  if (!body || Object.keys(body).length === 0) {
+  if (!name || !email) {
     return res.status(400).json({
-      error: "Request body is required",
+      error: "Missing required fields: name and email",
     });
   }
 
-  const items = readData();
+  const user = createUser(name, email);
+  res.status(201).json(user);
+});
 
-  const newItem = {
-    id: Date.now().toString(),
-    ...body,
-  };
+app.get("/users/:id", (req, res) => {
+  const { id } = req.params;
 
-  items.push(newItem);
-  writeData(items);
+  const user = getUserById(id);
 
-  res.status(201).json(newItem);
+  if (!user) {
+    return res.status(404).json({
+      error: "User not found",
+    });
+  }
+
+  res.json(user);
 });
 
 app.listen(PORT, () => {

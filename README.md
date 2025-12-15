@@ -148,3 +148,14 @@ Creates a new resource and stores it.
 }
 
 
+## 👤 User Model
+
+The backend includes a simple User model stored in a JSON file.
+
+### User Schema
+```json
+{
+  "id": "string",
+  "name": "string",
+  "email": "string"
+}
